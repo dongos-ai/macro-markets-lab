@@ -4,6 +4,17 @@ How much of a backtest survives once you account for when data arrived and when 
 
 [Open in Colab](https://colab.research.google.com/github/dongos-ai/macro-markets-lab/blob/main/Macro_and_Markets_Lab.ipynb) · [Read the notebook](Macro_and_Markets_Lab.ipynb) · [Sample run](docs/sample-run.md) · [Offline tests](tests/test_notebook.py) · [Engineering portfolio](https://github.com/dongos-ai/engineering-portfolio)
 
+## Try the execution rule
+
+In a **fresh** [Colab runtime](https://colab.research.google.com/github/dongos-ai/macro-markets-lab/blob/main/Macro_and_Markets_Lab.ipynb) or Jupyter kernel, run **Cell 15 alone**. It uses pandas and three invented sessions. No data-provider calls or keys are needed.
+
+| Signal at the close | Fill at the next open | What the strategy earns before costs |
+|---|---|---|
+| Monday closes at 100. Buy. | Tuesday at 150 | The rise from 150 to 165 earns **10%**. The strategy missed the overnight jump. |
+| Tuesday closes at 165. Sell. | Wednesday at 198 | The overnight move earns **20%**. The later drop to 99 happens after the sale. |
+
+With five basis points per order, one unit of starting capital grows to **1.318680**. Run `timing_example(0)` in a new cell to see 1.32 without costs. The [offline test](tests/test_notebook.py) checks the same function used for the historical run below.
+
 ## One result and its limit
 
 In the [December 14, 2026 run](docs/sample-run.md), the 50/200-day moving-average strategy spent 73% of the time in SPY. Its largest drawdown was **33.7%**, compared with **55.2%** for buy and hold. The difference in annualized growth was small and sensitive to trading costs.
