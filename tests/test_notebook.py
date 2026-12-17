@@ -69,6 +69,28 @@ def synthetic_inputs():
                 load_excluded_coin_ids=lambda: {})
 
 
+class StandaloneTimingTests(unittest.TestCase):
+    def test_cell_15_needs_no_setup_or_providers(self):
+        scope = {}
+        with patch.object(requests.Session, "request", side_effect=AssertionError("offline example")):
+            output = run_cells(scope, 15, 15)
+        self.assertIn("Synthetic timing example", output)
+        self.assertNotIn("RESULTS", scope)
+        demo = scope["timing_example"]
+        self.assertEqual(demo()["weight"].tolist(), [1, 0])
+        self.assertEqual(demo()["turnover"].tolist(), [1, 1])
+        np.testing.assert_allclose(demo(0)["strategy"], [0.1, 0.2])
+        self.assertAlmostEqual(demo()["growth"].iloc[-1], 1.1 * 1.2 * 0.9995 ** 2)
+        self.assertAlmostEqual(demo(0)["growth"].iloc[-1], 1.32)
+
+    def test_unavailable_spy_does_not_substitute_synthetic_data(self):
+        scope = {"prices": {}, "RESULTS": {}}
+        output = run_cells(scope, 15, 15)
+        self.assertIn("Module A skipped", output)
+        self.assertNotIn("Synthetic timing example", output)
+        self.assertEqual(scope["RESULTS"], {})
+
+
 class NotebookTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
