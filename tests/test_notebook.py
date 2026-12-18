@@ -133,7 +133,7 @@ class NotebookTests(unittest.TestCase):
         self.scope["fred"]["USREC"] = None
         self.assertIn("Skipping inversion lead times", run_cells(self.scope, 18, 18))
 
-    def test_inventory_window_starts_after_estimated_release(self):
+    def test_inventory_window_starts_after_archived_release(self):
         self.scope.update(synthetic_inputs())
         run_cells(self.scope, 13, 13)
         run_cells(self.scope, 24, 24)
@@ -142,6 +142,34 @@ class NotebookTests(unittest.TestCase):
         self.assertTrue((events["entry_date"] > events["release"]).all())
         release_dates = self.scope["wpsr_release_dates"](["2025-01-17", "2025-12-19"])
         self.assertEqual(release_dates.tolist(), [pd.Timestamp("2025-01-23"), pd.Timestamp("2025-12-29")])
+
+    def test_archive_excludes_joint_issues_even_when_only_one_week_is_requested(self):
+        self.scope.update(synthetic_inputs())
+        run_cells(self.scope, 13, 13)
+        run_cells(self.scope, 24, 24)
+        lookup = self.scope["wpsr_release_dates"]
+        for week in ("2011-07-22", "2022-06-17", "2022-06-24", "2023-11-03", "2023-11-10", "2026-12-18"):
+            self.assertTrue(pd.isna(lookup([week])[0]), week)
+        self.assertEqual(lookup(["2021-01-15", "2026-10-02"]).tolist(),
+                         [pd.Timestamp("2021-01-22"), pd.Timestamp("2026-10-07")])
+        # Extend the synthetic price window past the full five-session holding period.
+        close = self.scope["close"][["XLE", "XOM", "SPY"]]
+        dates = pd.bdate_range(close.index[0], "2026-01-12")
+        events = self.scope["inventory_events"](self.scope["eia"]["crude_stocks"],
+                                                close.reindex(dates).ffill())
+        self.assertTrue(events["release"].is_unique)
+        self.assertTrue(pd.isna(events.loc["2025-12-19", "XLE release day"]))
+        self.assertEqual(events.loc["2025-12-19", "entry_date"], pd.Timestamp("2025-12-30"))
+
+    def test_inventory_rerun_outside_archive_clears_results(self):
+        self.scope.update(synthetic_inputs())
+        run_cells(self.scope, 13, 13)
+        run_cells(self.scope, 24, 24)
+        self.assertIn("D_inv", self.scope["RESULTS"])
+        self.scope["eia"]["crude_stocks"] = self.scope["eia"]["crude_stocks"].loc[:"2010"]
+        self.assertIn("skipped", run_cells(self.scope, 24, 24))
+        self.assertNotIn("D_inv", self.scope["RESULTS"])
+        self.assertTrue(self.scope["events"].empty)
 
     def test_errors_and_cache_names_hide_keys(self):
         key = "fake-test-key"

@@ -2,6 +2,8 @@
 
 [Notebook](../Macro_and_Markets_Lab.ipynb) · [Run instructions](../README.md#run-it) · [Offline checks](../tests/test_notebook.py)
 
+> This is a historical run with an estimated holiday calendar. The [December 18 rerun](december-rerun.md) uses archived EIA publication dates for the inventory test. The October inventory figure also predates that change.
+
 A Python 3.12 Jupyter run completed all six modules without API keys. It used public endpoints and same-day cached responses. Results can change with the end date, revisions and provider availability. The October charts in the repository use an earlier data window.
 
 ## How much did trading costs matter?
